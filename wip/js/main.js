@@ -1,6 +1,6 @@
 "use strict";
-import { Param } from "./modules/param.js";
-import { Counter } from "./modules/counter.js";
+import { Param } from "./param.js";
+import { Counter } from "./counter.js";
 import {
   _,
   saveCounts,
@@ -9,28 +9,21 @@ import {
   getItem,
   getChartId,
   clearCounts,
-} from "./modules/util.js";
+} from "./util.js";
 
-import {
-  getPresetConfig,
-  validateConfigs,
-  validateConfig,
-} from "./modules/preset.js";
-import { Logger } from "./modules/logger.js";
+import { getPresetConfig, validateConfigs, validateConfig } from "./preset.js";
+import { Logger } from "./logger.js";
 import {
   drawChart,
   createCallout,
   destroyAllCharts,
   // amimateChart,
-} from "./modules/chart.js";
-import {
-  showChartMenus,
-  showCalloutMenu,
-} from "./modules/dialog/chart-callout.js";
-import { showLoadFileDialog } from "./modules/dialog/loadfile.js";
-import { showLayoutDialog } from "./modules/dialog/dashborad-layout.js";
-import { Dialog } from "./modules/dialog/dialog.js";
-import { smokeTest } from "./modules/smoke-test.js";
+} from "./chart.js";
+import { showChartMenus, showCalloutMenu } from "./dialog_charts_callout.js";
+import { showLoadFileDialog } from "./dialog_loadfile.js";
+import { showLayoutDialog } from "./dialog_dashborad_layout.js";
+import { Dialog } from "./dialog.js";
+import { smokeTest } from "./smoke_test.js";
 
 window.addEventListener("load", (event) => {
   addMenuListeners();
@@ -161,27 +154,26 @@ function showFilters() {
       : `All ${totalRowCounts} rows of data shown`;
 
   Logger.logValues(label, "info");
-  // filterValueDiv.appendChild(createTag(label, "tag-info"));
 
-  for (const [key, value] of Object.entries(allCounts.counts)) {
-    const excluded = [],
-      included = [];
-
-    for (const [k, v] of Object.entries(allCounts.counts[key])) {
-      v.include ? included.push(k) : excluded.push(k);
-    }
+  for (const key in allCounts.counts) {
+    const [included, excluded] = Object.entries(allCounts.counts[key]).reduce(
+      (acc, [k, v]) => {
+        (v.include ? acc[0] : acc[1]).push(k);
+        return acc;
+      },
+      [[], []],
+    );
 
     if (excluded.length > 0) {
-      const isMember = "=",
-        isNotMember = "\u2260";
-      let filterValue = "Filter";
-      // Param.getParam("chart-properties", key).chartTitleWithIndex + " ";
-      if (included.length <= excluded.length)
-        filterValue += isMember + " [" + included.join(", ") + "] ";
-      else filterValue += isNotMember + " [" + excluded.join(", ") + "] ";
+      const eq = "=",
+        neq = "\u2260";
+      const filters =
+        "Filter " +
+        (included.length <= excluded.length
+          ? `${eq} [${included.join(", ")}]`
+          : `${neq} [${excluded.join(", ")}]`);
 
-      // filterValueDiv.appendChild(createTag(filterValue, "tag-info"));
-      Logger.logValues(filterValue, "info", key);
+      Logger.logValues(filters, "info", key);
     }
   }
 }
@@ -195,32 +187,37 @@ function showCharts() {
     reportSubtitle ??
     "Data as of: " + _.formatDate(reportDate, "DDD DD-MMM-YYYY");
 
-  const calloutContainer = _.clearHTML(".callout-container");
-  const wrapper = _.clearHTML(".chart-container");
   const toc = _.clearHTML("#toc");
   const dropdownTOC = _.clearHTML("#dropdown-toc");
   dropdownTOC.addEventListener("click", () => toggleDropdown());
   const allCounts = getCounts();
-  const button = `<button tabindex="0">&#8942;</button>`;
 
-  for (const key in allCounts.callouts) {
+  const calloutContainer = _.clearHTML(".callout-container");
+
+  const button = `<button tabindex="0">&#8942;</button>`;
+  const callouts = allCounts.callouts ?? {};
+  for (const key in callouts) {
     const div = _.createElements(
       `<article class="callout" id="callout-${key}">
         ${button}
         <div id="value"></div>
-        <hr style="margin:0.5rem">
+        <hr style="margin:0.25rem">
         <p id="message"></p>
       </article>`,
     );
 
     _.select("button", div).addEventListener("click", () => {
-      // selectDiv(`#callout-${key}`);
       showCalloutMenu(key, reCreateCharts, scrollToChart);
     });
-
     calloutContainer.append(div);
-    createCallout(key, allCounts.callouts[key], scrollToChart);
+    createCallout(key, callouts[key], scrollToChart);
   }
+  _.select("#callout-chart-divider")?.classList.toggle(
+    "page-break",
+    Object.keys(callouts).length > 0,
+  );
+
+  const wrapper = _.clearHTML(".chart-container");
 
   for (const key in allCounts.counts) {
     const { chartType, chartTitleWithIndex, chartSize } = Param.getParam(
@@ -230,8 +227,6 @@ function showCharts() {
     );
     const spanClass = "" + chartSize.toLowerCase();
 
-    // const chartTemplate = _.select("#wrapper-loader .chart");
-    // const chartTemplate = _.select("#chart-template");
     createChartPlaceholder();
     createTOCentry();
 
@@ -280,7 +275,7 @@ async function chartClick(key, category) {
     if (k !== category) v.include = !v.include;
 
   await countNow(allCounts);
-  selectDiv(chartContainer);
+  scrollToChart(key)
 }
 
 function menu(action) {
@@ -290,12 +285,6 @@ function menu(action) {
   }
 
   hideDropdown();
-  // if (action === "print") {
-  //   //adjust toc for print
-  //   window.print();
-  //   //adjust toc for sceen
-  //   return;
-  // }
 
   if (action === "load-file") {
     loadFile();
@@ -305,6 +294,7 @@ function menu(action) {
     //todo check this
     const config = Param.getParam("config");
     const downloadAt = Date();
+    //to remove blob
     const json = JSON.stringify({ [downloadAt]: config }, null, 2);
     if (json == "{}") return;
     navigator.clipboard.writeText(json);
@@ -313,15 +303,12 @@ function menu(action) {
     function downloadFile(data, name, type = "application/json") {
       const blob = new Blob([data], { type });
       const href = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-
-      Object.assign(a, {
-        href,
-        style: "display: none",
-        download: name,
-      });
+      const a = _.createElements(
+        `<a href="${href}" style="display: none" download="${name}"></a>`,
+      );
+      // const a = document.createElement("a");
+      // Object.assign(a, { href, style: "display: none", download: name });
       document.body.appendChild(a);
-
       a.click();
       window.URL.revokeObjectURL(href);
       a.remove();
@@ -383,16 +370,18 @@ async function reCreateCharts(key, removeFilter = false) {
   const filter = removeFilter ? undefined : getCounts();
   destroyAllCharts();
   await countNow(filter);
-  // window.scroll(0, scrollY);
   scrollToChart(key);
 }
 
 function scrollToChart(key) {
   if (!key) return;
-  const chart = _.select(`#${getChartId(key)}`);
+
+  const chartId = `#${getChartId(key)}`;
+  const chart = _.select(chartId);
   if (!chart) return;
-  chart.scrollIntoView(false);
-  selectDiv(`#${getChartId(key)}`);
+
+  chart.scrollIntoView(true);
+  selectDiv(chartId);
 }
 
 function selectDiv(selector) {
@@ -404,7 +393,6 @@ function selectDiv(selector) {
     div.classList.remove("selected");
   });
   if (isSelected) return;
-  // amimateChart(selector, "bar");
   theDiv.classList.add("selected");
 }
 
@@ -590,7 +578,7 @@ async function loadAConfig(config, isPreset = false) {
   const { files } = config;
   if (files.length === 0) {
     Param.setParam("config-replace", { newConfig: config });
-    console.log({config})
+    console.log({ config });
     return;
   }
   setLoader("show-progress");
