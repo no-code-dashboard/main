@@ -23,7 +23,7 @@
         "chartTitle": "List of Demo Dashboards",
         "chartType": "Note",
         "chartSize": "Medium",
-        "message": "We currently offer the following pre-configured dashboards for you to explore:\n- Basic: Shows the initial, default configuration before any custom settings are applied.\n- Modified Basic: Demonstrates how the default layout can be optimised and reconfigured to create a more effective and visually appealing dashboard.\n- Test Execution: A dedicated view illustrating how to best monitor and track test results and overall quality progress.\n- State Change: Specifically designed to illustrate how transitions and flow between different project states (e.g., New, In Progress, Complete) can be visualised.\n- Risk: Features an example of a dashboard utilising standard 5x5 risk matrices for quick, high-level project assessment. \n- Plan: Demonstrates a planning dashboard with integrated Gantt charts for project scheduling and tracking.\nThe data presented here is synthetic. It has been created to accurately mirror the patterns, complexity, and scale of a real-world data set, ensuring your analysis is representative without using any actual sensitive information."
+        "message": "Following pre-configured dashboards are availble for you to explore:\n- Basic: Shows the initial, default configuration before any custom settings are applied.\n- Modified Basic: Demonstrates how the default layout can be reconfigured to create a more effective and visually appealing dashboard.\n- Test Execution: A dedicated view illustrating how to best monitor and track test results and overall quality progress.\n- State Change: Specifically designed to illustrate how transitions and flow between different project states (e.g., New, In Progress, Complete) can be visualised.\n- Risk: Features an example of a dashboard utilising standard 5x5 risk matrices for quick, high-level project assessment. \n- Plan: Demonstrates a planning dashboard with integrated Gantt charts for project scheduling and tracking.\nThe data presented here is synthetic. It has been created to accurately mirror the patterns, complexity, and scale of a real-world data set, ensuring your analysis is representative without using any actual sensitive information."
       },
       {
         "chartTitle": "Understanding the Basic Dashboard",
@@ -35,7 +35,7 @@
         "chartTitle": "Customisation",
         "chartType": "Note",
         "chartSize": "Small",
-        "message": "As you explore, feel free to experiment with the charts themselves. Each visual includes a customisation menu (look for the icon at the top right of the chart) that lets you modify chart types, labels and other attributes.\n Important Note: While you are free to make modifications, these changes are temporary and cannot be saved to the dashboard configuration."
+        "message": "As you explore, feel free to experiment with the charts themselves. Each visual includes a customisation menu (look for the icon at the top right of a chart or callout) that lets you modify chart or callout attributes.\n While you are free to make modifications, these changes cannot be saved when viewing the demos."
       }
     ]
   },
