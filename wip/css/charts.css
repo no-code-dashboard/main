@@ -150,6 +150,7 @@ section {
 .chart {
   background-color: var(--surface-2);
   position: relative;
+  cursor: pointer;
   box-shadow: var(--shadow-4);
   color: var(--text-2);
   padding: 1rem;
