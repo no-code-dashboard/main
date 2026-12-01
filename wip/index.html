@@ -84,11 +84,9 @@
         <div class="page-break"></div>
       </section>
       <br />
-      <section class="always-visible">
-        <section class="callout-container"></section>
-        <div class="page-break"></div>
-        <section class="chart-container"></section>
-      </section>
+      <section class="callout-container always-visible"></section>
+      <div id="callout-chart-divider"></div>
+      <section class="chart-container always-visible"></section>
       <section class="always-visible">
         <div id="data-source" class="tags"></div>
         <div id="log" class="tags"></div>
@@ -99,7 +97,7 @@
     </main>
   </body>
   <script type="module">
-    import { addFooter } from "./js/modules/footer.js";
+    import { addFooter } from "./js/footer.js";
     addFooter();
   </script>
 </html>
