@@ -190,38 +190,7 @@ section {
   height: 20%;
   background-color: #3498db; /* Change to your brand color */
   border-radius: 3px;
-  /* animation: dance 1s ease-in-out infinite; */
 }
-
-/* The "Dance" animation */
-/* @keyframes dance{
-  25%,
-  75% {
-    height: 20%;
-  }
-  0%,
-  50%,
-  100% {
-    height: 100%;
-  }
-} */
-
-/* Staggering the animation delay for the wave effect */
-/* .bar:nth-child(1) {
-  animation-delay: 0s;
-}
-.bar:nth-child(2) {
-  animation-delay: 0.1s;
-}
-.bar:nth-child(3) {
-  animation-delay: 0.2s;
-}
-.bar:nth-child(4) {
-  animation-delay: 0.3s;
-}
-.bar:nth-child(5) {
-  animation-delay: 0.4s;
-} */
 
 .callout {
   display: flex;
@@ -431,6 +400,7 @@ figure > h3 {
 .bars {
   fill: var(--color-brand);
 }
+
 .t-red {
   color: var(--color-red);
   & svg,
@@ -448,4 +418,109 @@ figure > h3 {
   font-weight: bold;
   background-color: var(--color-red);
   color: contrast-color(var(--color-red));
+}
+
+/* chart hovers */
+
+[data-chart-type="Bar"]:has(rect:hover) rect:not(:hover) {
+  opacity: 0.2;
+}
+
+:is(
+    [data-chart-type="State Change"],
+    [data-chart-type="2X2"],
+    [data-chart-type="Risk"],
+    [data-chart-type="Plan"]
+  )
+  svg {
+  [fill] {
+    transition: opacity 0.2s;
+  }
+
+  &:has([fill="var(--color-red)"]:hover)
+    [fill]:not([fill="var(--color-red)"], text, tspan),
+  &:has([fill="var(--color-amber-red)"]:hover)
+    [fill]:not([fill="var(--color-amber-red)"], text, tspan),
+  &:has([fill="var(--color-amber)"]:hover)
+    [fill]:not([fill="var(--color-amber)"], text, tspan),
+  &:has([fill="var(--color-green-amber)"]:hover)
+    [fill]:not([fill="var(--color-green-amber)"], text, tspan),
+  &:has([fill="var(--color-green)"]:hover)
+    [fill]:not([fill="var(--color-green)"], text, tspan) {
+    opacity: 0.2;
+  }
+  /* Safeguard: text is never dimmed */
+  text,
+  tspan {
+    opacity: 1;
+  }
+}
+
+/* chart animations */
+
+@media (prefers-reduced-motion: no-preference) {
+  @property --s {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+  }
+
+  :is(
+      [data-chart-type="Bar"],
+      [data-chart-type="Risk"],
+      [data-chart-type="State Change"],
+      [data-chart-type="2X2"],
+      [data-chart-type="Plan"]
+    )
+    rect {
+    transform-box: fill-box;
+    animation: bounce 1.2s ease-out both;
+    animation-delay: calc((sibling-index() - 1) / sibling-count() * 1s);
+  }
+
+  /* verical bounce */
+  [data-chart-type="Risk"],
+  [data-chart-type="State Change"],
+  [data-chart-type="2X2"],
+  [data-chart-type="Bar"] {
+    rect {
+      transform: scaleY(calc(var(--s)));
+      transform-origin: bottom;
+    }
+  }
+
+  /* horizontal bounce */
+  [data-chart-type="Plan"] rect {
+    transform: scaleX(calc(var(--s)));
+    transform-origin: left;
+  }
+
+  @keyframes bounce {
+    0% {
+      --s: 0;
+    }
+    40% {
+      --s: 1.15;
+    }
+    60% {
+      --s: 0.92;
+    }
+    80% {
+      --s: 1.04;
+    }
+    100% {
+      --s: 1;
+    }
+  }
+
+  path {
+    clip-path: inset(0 100% 0 0);
+    animation: reveal 1s ease-out forwards;
+  }
+
+  @keyframes reveal {
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
 }
