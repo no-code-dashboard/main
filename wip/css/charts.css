@@ -155,8 +155,6 @@ section {
   color: var(--text-2);
   padding: 1rem;
   transition: 1.5s;
-  position: relative;
-  cursor: default;
   overflow-x: auto;
   user-select: none;
 
