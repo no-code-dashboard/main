@@ -518,7 +518,7 @@ async function getCountsFromFile(inputJSON) {
     };
 
     const value = dataTypes[x_dataType].getFormattedValue(row[x_column], memo);
-    if (x_dataType === "List Members") {
+    if (memo.listType === "items") {
       if (_.isArray(value)) value.forEach((member) => countCategory(member));
       return; // a record in several categories can't be used as a filter
     }
@@ -526,8 +526,14 @@ async function getCountsFromFile(inputJSON) {
   }
 
   function initBar(chartProps, memo) {
-    const { x_column, x_bin, x_categories, x_dateFormat, x_separator } =
-      chartProps;
+    const {
+      x_column,
+      x_bin,
+      x_categories,
+      x_dateFormat,
+      x_separator,
+      x_listType,
+    } = chartProps;
     if (x_bin) {
       memo.bin = getBins(x_bin, allCounts.memo.dataDescription[x_column]);
     }
@@ -537,6 +543,7 @@ async function getCountsFromFile(inputJSON) {
       memo.reportDate = config.reportDate;
     }
     if (x_separator) memo.separator = x_separator;
+    if (x_listType) memo.listType = x_listType;
   }
 
   /* ----------------------- 2X2 and Risk ----------------------- */

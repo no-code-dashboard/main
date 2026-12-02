@@ -106,12 +106,14 @@ export const dataTypes = {
       order ? order.split(",").map((v) => v.trim()) : [],
   },
   List: {
-    getFormattedValue: (v, { separator }) => {
+    getFormattedValue: (v, { separator, listType = "count" }) => {
       const list = v.trim();
-      if (list === "") return 0;
-      const rawValues = list.split(separator).map((v) => v.trim());
-      const uniqueValues = new Set(rawValues);
-      return [...uniqueValues].filter((v) => v !== "").length;
+      const vals = list
+        .split(separator)
+        .map((v) => v.trim())
+        .filter((v) => v);
+      const uniques = [...new Set(vals)];
+      return listType === "count" ? uniques.length : uniques;
     },
     getCategories: () => [],
   },

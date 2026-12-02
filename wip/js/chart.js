@@ -94,7 +94,6 @@ function createBarChart(key, { data }, clickCallback) {
   const div = _.select(`#${getChartId(key)} > div`);
   _.clearHTML(div);
   div.append(plot);
-  div.append(_.createElements(`<data json='${_.stringify(data)}'></data>`));
   return;
 }
 function getCssContrastColor(bgColor) {
@@ -203,7 +202,6 @@ function createHeatMapChart(key, chartData, clickCallback) {
   const div = _.select(`#${getChartId(key)} > div`);
   _.clearHTML(div);
   div.append(plot);
-  div.append(_.createElements(`<data json='${_.stringify(data)}'></data>`));
 }
 function createNoteChart(key) {
   const chartDiv = _.select(`#${getChartId(key)} > div`);

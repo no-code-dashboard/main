@@ -318,6 +318,12 @@ class AxisUi {
         value: ",",
         name: "separator",
       },
+      {
+        tag: "select",
+        label: "List type",
+        options: ["count","items"],
+        name: "listType",
+      },
       { tag: "text", label: "Categories", name: "categories" },
       { tag: "text", label: "Axis label", name: "label" },
     ];
@@ -334,7 +340,7 @@ class AxisUi {
     const dataType = values[fix("dataType")];
     const [errors, warnings, attributes] = [[], [], []];
     attributes.push({
-      name: fix(["dateFormat", "bin", "separator", "categories"]),
+      name: fix(["dateFormat", "bin", "separator", "listType","categories"]),
       ...HIDE,
     });
 
@@ -369,7 +375,7 @@ class AxisUi {
         });
     }
 
-    if (dataType === "List" || dataType === "List Members") show("separator");
+    if (dataType === "List") show(["separator","listType"]);
 
     if (dataType === "String") show("categories");
     return [errors, warnings, attributes];
