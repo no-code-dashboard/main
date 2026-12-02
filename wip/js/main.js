@@ -40,7 +40,7 @@ window.addEventListener("load", (event) => {
   if (preset in presets) loadConfigFile(presets[preset]);
   else loadConfigFile(preset);
 });
-_.select(".callout, .chart").addEventListener("click", (e) => {
+document.addEventListener("click", (e) => {
   const div = e.target.closest(".callout, .chart");
   if (!div) return;
   const id = div.id;
