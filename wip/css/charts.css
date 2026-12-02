@@ -260,7 +260,7 @@ section {
   background-color: transparent;
   border: none;
   /* float: right; */
-  /* visibility: hidden; */
+  visibility: hidden;
 }
 
 .selected {
