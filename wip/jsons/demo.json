@@ -412,8 +412,9 @@
       },
       {
         "x_column": "Linked Defects",
-        "x_dataType": "List Members",
+        "x_dataType": "List",
         "x_separator": ",",
+        "x_listType": "items",
         "chartTitle": "COUNT OF DEFECTS IN LINKED DEFECTS",
         "chartType": "Bar",
         "countType": "Count",
