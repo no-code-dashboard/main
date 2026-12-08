@@ -81,7 +81,7 @@ function showChartMenus(key, reCreateCharts) {
   ];
   if (cannotFilterChart) {
     buttons[0].disabled = true;
-    buttons[0].title = "Cannot filter chart";
+    buttons[0]["aria-label"] = "Cannot filter chart";
   }
   const filters = getChartsWithFilter();
   if (filters.length > 0)
@@ -89,7 +89,7 @@ function showChartMenus(key, reCreateCharts) {
       if (button.label === "Filter chart") return;
       if (button.label === "Close") return;
       button.disabled = "disabled";
-      button.title = "Remove filters to enable button";
+      button["aria-label"] = "Remove filters to enable button";
     });
 
   Dialog.make(buttons, {
@@ -269,16 +269,14 @@ function getCategories(key) {
 
 function filterChart(key, reCreateCharts) {
   const allCounts = getCounts();
-  // const dataJson = _.select("#" + chartID + " data").getAttribute("json");
-  // const data = JSON.parse(dataJson);
   const data = getCategories(key);
   const oneCount = allCounts.counts[key];
-  const categories = data.map((v) => ({
+  const categories = data.map((d) => ({
     tag: "checkbox",
-    value: Boolean(oneCount[v.x]?.include), // ?? true,
-    disabled: oneCount[v.x] === undefined ? "disabled" : "",
-    label: v.x,
-    name: v.x,
+    value: Boolean(oneCount[d.x]?.include),
+    disabled: !Boolean(d.vTot),
+    label: d.x,
+    name: d.x,
   }));
   const filterDialog = [
     { tag: "button", label: "Select all" },
@@ -293,7 +291,6 @@ function filterChart(key, reCreateCharts) {
     classes: "dialog small",
     legend: "Filter chart",
   }).show();
-  console.log({ d: Dialog.data() });
 
   function callback({ type, target }) {
     if (type === "click-button") {
@@ -304,38 +301,45 @@ function filterChart(key, reCreateCharts) {
       if (label === "Apply") applyFilter(key);
     }
     if (type === "change") {
-      isSomeChecked();
+      keepOneChecked();
     }
   }
   function clear(key, select = false) {
-    const names = _.selectAll("input[name]");
+    const names = _.selectAll("input[name]").filter((n) => !n.disabled);
     names.forEach((name) => (name.checked = select));
-    isSomeChecked();
+    keepOneChecked();
   }
   async function applyFilter(key) {
-    if (!isSomeChecked()) return;
-    Dialog.close();
     const allCounts = getCounts();
     const oneCount = allCounts.counts[key];
     const data = Dialog.data(true);
 
+    {
+      const names = _.selectAll("input[name]").filter(
+        (el) => !el.disabled && !el.checked,
+      );
+      allCounts.memo[key].hasFilter = names.length > 0; //.reduce((acc, name) => acc && name.checked, true);
+      // const oneData = allCounts.data[key].data;
+      // for (const datum of oneData) datum.include = Boolean(data[datum.x]);
+    }
+    Dialog.close();
     for (const key in oneCount) oneCount[key].include = false;
     for (const key in data) {
       if (oneCount[key] !== undefined) {
         oneCount[key].include = true;
       }
     }
+    console.log({ allCounts });
     saveCounts(allCounts);
     reCreateCharts(key);
   }
-  function isSomeChecked() {
+  function keepOneChecked() {
     const data = Dialog.data();
     Dialog.markErrors();
     const someChecked = Object.keys(data).some((key) => data[key]);
-    if (someChecked) return true;
-    const keys = Object.keys(data);
-    Dialog.markErrors({ [keys[0]]: "At least one check required" });
-    return false;
+    if (someChecked) return;
+    const names = _.selectAll("input[name]").filter((n) => !n.disabled);
+    names[0].checked = "checked";
   }
 }
 function showCalloutMenu(key, reCreateCharts, scrollToChart) {

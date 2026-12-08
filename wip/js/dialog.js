@@ -507,7 +507,8 @@ function make(
 
     dialog.addEventListener("click", (e) => {
       const target = e.target;
-      const isButton = target.tagName.toLowerCase() === "button";
+      // const isButton = target?.tagName?.toLowerCase() === "button";
+      const isButton = target instanceof HTMLButtonElement;
       const type = isButton ? "click-button" : "click";
       if (isButton) e.preventDefault();
       callback({ type, target });

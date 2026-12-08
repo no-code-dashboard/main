@@ -1,6 +1,6 @@
 "use strict";
 // todo move to param
-export const DISPLAY_OTHERS = "..."; //String.fromCharCode(8230)  //UNICODEU+02026 HEX CODE&#x2026; HTML CODE&#8230; HTML ENTITY&hellip; CSS CODE\2026
+export const DISPLAY_OTHERS = "OTH"; //String.fromCharCode(8230)  //UNICODEU+02026 HEX CODE&#x2026; HTML CODE&#8230; HTML ENTITY&hellip; CSS CODE\2026
 export const DISPLAY_INVALID = "UND"; //String.fromCharCode(8264) //QUESTION EXCLAMATION MARK//"?" //HTML CODE&#8264;
 export const DISPLAY_INVALID_NUMBER = "NAN";
 export const DISPLAY_INVALID_DATE = "NAD";

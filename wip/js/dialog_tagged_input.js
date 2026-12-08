@@ -26,23 +26,19 @@ export class TaggedInput {
     );
     input.placeholder = placeholder
       ? placeholder
-      : hasTags && includeDate
-        ? "Pick tag or date..."
-        : hasTags
-          ? "Pick tag..."
-          : includeDate
-            ? "Pick date..."
-            : "";
+      : hasTags
+        ? "Pick tag..."
+        : includeDate
+          ? "Pick date..."
+          : "";
     wrapper.appendChild(input);
     const panel = _.createElements(`<div class="tdi-panel"></div>`);
     if (hasTags) {
-      const html = `<button type="button" class="tiny" aria-label="select tag" title="select tag">
-        <svg viewBox="0 0 24 24">
-          <path d="M12 19L6 9H18L12 19Z"/>
-        </svg>
+      const html = `<button type="button" aria-label="select tag" class="tiny">
+        &#x25BC;
       </button>`;
+
       const tagBtn = _.createElements(html);
-      // if (hasTags)
       tags.forEach((tag, i) => {
         if (i % 2 !== 0) return;
         const item = document.createElement("button");
@@ -72,12 +68,31 @@ export class TaggedInput {
           if (!panel.contains(e.target)) closePanel();
         });
       wrapper.appendChild(tagBtn);
+      if (includeDate) createDateButton(panel);
       wrapper.appendChild(panel);
     }
 
-    if (includeDate) {
-      const html = `<button type="button" class="tiny" aria-label="select date" title="select date">
-        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+    if (!hasTags && includeDate) {
+      createDateButton(wrapper);
+    }
+
+    if (!includeDate && !hasTags) {
+      input.addEventListener("keydown", (event) => {
+        const value = input.value.trim();
+        const placeholder = input.placeholder;
+
+        if (event.key === "ArrowRight" && value === "" && placeholder) {
+          event.preventDefault(); // keep the arrow key from doing anything else
+          input.value = placeholder;
+          input.setSelectionRange(value.length - 1, value.length - 1);
+        }
+      });
+    }
+    return wrapper;
+
+    function createDateButton(wrapper) {
+      const html = `<button type="button" aria-label="select date" class="tiny">
+        &#x1F4C5;
       </button>`;
       const dateBtn = _.createElements(html);
 
@@ -114,24 +129,9 @@ export class TaggedInput {
         //   : hiddenDateInput.value; // ISO YYYY-MM-DD
         input.dispatchEvent(new Event("change", { bubbles: true }));
       });
-
       wrapper.appendChild(dateBtn);
       wrapper.appendChild(hiddenDateInput);
     }
-
-    if (!includeDate && !hasTags) {
-      input.addEventListener("keydown", (event) => {
-        const value = input.value.trim();
-        const placeholder = input.placeholder;
-
-        if (event.key === "ArrowRight" && value === "" && placeholder) {
-          event.preventDefault(); // keep the arrow key from doing anything else
-          input.value = placeholder;
-          input.setSelectionRange(value.length - 1, value.length - 1);
-        }
-      });
-    }
-    return wrapper;
 
     function openPanel() {
       if (panel) panel.classList.add("tdi-open");

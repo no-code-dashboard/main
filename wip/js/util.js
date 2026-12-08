@@ -21,7 +21,7 @@ export {
   getItem,
   // getChartId,
   getChartId,
-  // getKey,
+  getKey,
   clearCounts,
 };
 
@@ -943,9 +943,9 @@ function getItem(key) {
 function getChartId(key) {
   return "chart-" + key;
 }
-// function getKey(id) {
-//   return id.replace("chart-", "");
-// }
+function getKey(id) {
+  return id.replace("chart-", "");
+}
 function clearCounts() {
   saveCounts({});
 }

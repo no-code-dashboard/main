@@ -31,7 +31,7 @@ const Logger = (function () {
     }
     function addP(message, severity, chartNo) {
       const messageClass = "tag-" + severity.toLowerCase();
-      const title = ""; //tooltip ? `data-title="${tooltip}"` : "";
+      const title = ""; //tooltip ? `aria-label="${tooltip}"` : "";
       const span = _.createElements(
         `<span class="${messageClass}" ${title}>${message}</span>`,
       );

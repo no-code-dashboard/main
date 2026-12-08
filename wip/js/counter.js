@@ -56,12 +56,11 @@ export const Counter = {
   getChartDescription,
 };
 
-const SYMBOL_OTHERS = Symbol(DISPLAY_OTHERS);
 const SPECIAL_CATS = [
   DISPLAY_SPACES,
   DISPLAY_INVALID_DATE,
   DISPLAY_INVALID_NUMBER,
-  SYMBOL_OTHERS,
+  // DISPLAY_OTHERS,
 ];
 const MAX_PLAN_ITEMS = 30;
 const MAX_2X2_CELLS = 100;
@@ -120,9 +119,9 @@ const getMin = (current, value) =>
 const getMax = (current, value) =>
   current == null || value > current ? value : current;
 
-function symbolToDisplay(v) {
-  return typeof v === "symbol" ? v.description : v;
-}
+// function symbolToDisplay(v) {
+//   return typeof v === "symbol" ? v.description : v;
+// }
 
 function getOrderedValues(chartType, ...args) {
   return chartTypes[chartType]?.orderedValues?.(...args) ?? [];
@@ -132,13 +131,13 @@ function cannotFilter(chartType) {
   return chartTypes[chartType]?.cannotFilter || false;
 }
 
-function cleanRow(rawRow, presetOffsetDays) {
+function cleanRow(raw, offsetDays) {
   const row = {};
-  for (const key in rawRow) {
-    const cell = rawRow[key].trim();
+  for (const key in raw) {
+    const cell = raw[key].trim();
     row[key] = _.isValidDate(cell)
       ? _.formatDate(
-          presetOffsetDays ? _.addDays(cell, presetOffsetDays) : cell,
+          offsetDays ? _.addDays(cell, offsetDays) : cell,
           "YYYY-MM-DD",
         )
       : cell;
@@ -208,32 +207,34 @@ function countDelta(isFiltered, sum) {
     : { totalSum: sum, totalCount: 1 };
 }
 
-function update2X2Counts(
-  count,
-  x,
-  y,
-  { totalSum = 0, filteredSum = 0, totalCount = 0, filteredCount = 0 },
-) {
-  let xy = `${x}|${y}`;
-  if (!count[xy]) {
-    const isTooMany = Object.keys(count).length >= MAX_2X2_CELLS;
-    // FIXME: once over the limit this replaces the existing "others" entry
-    // each time a new combination arrives, resetting its totals.
-    if (isTooMany) xy = DISPLAY_OTHERS;
-    count[xy] = {
-      include: true,
-      totalSum: 0,
-      filteredSum: 0,
-      totalCount: 0,
-      filteredCount: 0,
-      x: isTooMany ? "<OTHERS>" : x,
-      y: isTooMany ? "<OTHERS>" : y,
-    };
+function update2X2Counts(count, x, y, deltas = {}) {
+  let key = `${x}|${y}`;
+  let cellX = x;
+  let cellY = y;
+
+  if (!(key in count) && Object.keys(count).length >= MAX_2X2_CELLS) {
+    key = DISPLAY_OTHERS;
+    cellX = cellY = "<OTHERS>";
   }
-  count[xy].totalSum += totalSum;
-  count[xy].filteredSum += filteredSum;
-  count[xy].totalCount += totalCount;
-  count[xy].filteredCount += filteredCount;
+
+  const cell = (count[key] ??= {
+    include: true,
+    totalSum: 0,
+    filteredSum: 0,
+    totalCount: 0,
+    filteredCount: 0,
+    x: cellX,
+    y: cellY,
+  });
+  const COUNT_FIELDS = [
+    "totalSum",
+    "filteredSum",
+    "totalCount",
+    "filteredCount",
+  ];
+  for (const field of COUNT_FIELDS) {
+    cell[field] += deltas[field] ?? 0;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -298,16 +299,16 @@ async function getCountsFromFile(inputJSON) {
 
   const chartKeys = config.chartProperties.map((props, i) => i);
   const { presetOffsetDays } = config;
-  const hasFilterInInput = filter !== undefined;
-  const allCounts = hasFilterInInput
-    ? filter
-    : { memo: {}, counts: {}, callouts: {} };
+  const allCounts = filter ?? { memo: {}, counts: {}, callouts: {} };
 
   // Pass 1 describes every column (needed for bins, trend end dates, ...).
   // It is skipped when we are only re-counting after a filter change.
-  if (hasFilterInInput) {
+  if (filter) {
+    // allCounts.memo.global = { hasFilter: true };
+    // console.log({ f: fiterToAllcount(filter) });
     zeroCounters();
   } else {
+    // allCounts.memo.global = { hasFilter: false };
     await passOne(file, presetOffsetDays);
     if (fileError) {
       log(fileError.err, "0", "error");
@@ -380,11 +381,13 @@ async function getCountsFromFile(inputJSON) {
       }
     }
 
-    const inChart = chartKeys.map((key) => includeRowInChart(key, row));
+    const shouldInclude = chartKeys.map((key) =>
+      isRowChartFilterMatch(key, row),
+    );
 
     // Only bar charts return a value: the category this record fell into.
     const categories = chartKeys.map((key) =>
-      countChart(key, false, row, inChart[key]),
+      countChart(key, false, row, shouldInclude[key]),
     );
     isStartOfFile = false;
 
@@ -398,11 +401,11 @@ async function getCountsFromFile(inputJSON) {
 
     filteredRowCounts++;
     for (const key of chartKeys) {
-      if (inChart[key]) countChart(key, true, row, true);
+      if (shouldInclude[key]) countChart(key, true, row, true);
     }
   }
 
-  function countChart(key, isFiltered, row, inChart) {
+  function countChart(key, isFiltered, row, shouldInclude) {
     const { chartType } = getChartProps(key);
     const args = {
       key,
@@ -410,7 +413,7 @@ async function getCountsFromFile(inputJSON) {
       memo: allCounts.memo[key],
       isFiltered,
       row,
-      inChart,
+      shouldInclude,
     };
     switch (chartType) {
       case "Bar":
@@ -473,37 +476,44 @@ async function getCountsFromFile(inputJSON) {
 
   /* --------------------------- Bar --------------------------- */
 
-  function countBar({ key, oneCount, memo, isFiltered, row, inChart }) {
+  function countBar({ key, oneCount, memo, isFiltered, row, shouldInclude }) {
     if (hasConfigError(key, validateBarProp)) return;
 
     const chartProps = getChartProps(key);
-    const { colOver, x_column, x_dataType } = chartProps;
+    const {
+      colOver,
+      x_column,
+      x_dataType,
+      x_others = DISPLAY_OTHERS,
+    } = chartProps;
 
     if (isStartOfFile) {
       if (!isValidColumn(key, x_column, row)) {
         memo.fatalError = true;
         return;
       }
-      initBar(chartProps, memo);
+      initBar(chartProps, memo, oneCount);
     }
     if (!row) return;
 
-    const maxCats = 2 * MAX_BAR_CATS;
+    const maxCats = MAX_BAR_CATS;
     const countCategory = (originalCat) => {
+      if (originalCat === x_others) log(`"${x_others}" category present`, key);
       const cat =
         oneCount[originalCat] || Object.keys(oneCount).length < maxCats
           ? originalCat
-          : SYMBOL_OTHERS;
-      if (cat === SYMBOL_OTHERS) log(`Over ${maxCats} categories`, key);
+          : x_others;
+      const isOthers = cat === x_others;
+      if (isOthers) log(`Over ${maxCats} categories`, key);
 
       oneCount[cat] ??= {
-        include: true, // true means include in counts
+        include: isOthers ? memo.includeOthers : true, //means include in counts
         totalSum: 0,
         filteredSum: 0,
         totalCount: 0,
         filteredCount: 0,
       };
-      if (inChart) {
+      if (shouldInclude) {
         const sum = getSumValue(key, colOver, row);
         const c = oneCount[cat];
         if (isFiltered) {
@@ -518,6 +528,7 @@ async function getCountsFromFile(inputJSON) {
     };
 
     const value = dataTypes[x_dataType].getFormattedValue(row[x_column], memo);
+
     if (memo.listType === "items") {
       if (_.isArray(value)) value.forEach((member) => countCategory(member));
       return; // a record in several categories can't be used as a filter
@@ -525,7 +536,7 @@ async function getCountsFromFile(inputJSON) {
     return countCategory(value);
   }
 
-  function initBar(chartProps, memo) {
+  function initBar(chartProps, memo, oneCount) {
     const {
       x_column,
       x_bin,
@@ -533,23 +544,30 @@ async function getCountsFromFile(inputJSON) {
       x_dateFormat,
       x_separator,
       x_listType,
+      x_others = DISPLAY_OTHERS,
     } = chartProps;
     if (x_bin) {
       memo.bin = getBins(x_bin, allCounts.memo.dataDescription[x_column]);
     }
-    if (x_categories) memo.order = x_categories;
-    if (x_dateFormat) {
-      memo.dateFormat = x_dateFormat;
-      memo.reportDate = config.reportDate;
-    }
-    if (x_separator) memo.separator = x_separator;
-    if (x_listType) memo.listType = x_listType;
+    // if (x_categories) memo.order = x_categories;
+    // if (x_dateFormat) {
+    //   memo.dateFormat = x_dateFormat;
+    //   memo.reportDate = config.reportDate;
+    // }
+    // if (x_separator) memo.separator = x_separator;
+    // if (x_listType) memo.listType = x_listType;
+    memo.order = x_categories;
+    memo.dateFormat = x_dateFormat;
+    memo.reportDate = config.reportDate;
+    memo.separator = x_separator;
+    memo.listType = x_listType;
+    memo.includeOthers = oneCount[x_others] ? oneCount[x_others].include : true;
   }
 
   /* ----------------------- 2X2 and Risk ----------------------- */
 
-  function count2X2({ key, oneCount, isFiltered, row, inChart }) {
-    if (hasConfigError(key, validate2x2Prop) || !row || !inChart) return;
+  function count2X2({ key, oneCount, isFiltered, row, shouldInclude }) {
+    if (hasConfigError(key, validate2x2Prop) || !row || !shouldInclude) return;
     const { colOver, x_column, y_column } = getChartProps(key);
 
     if (isStartOfFile)
@@ -567,7 +585,7 @@ async function getCountsFromFile(inputJSON) {
     );
   }
 
-  function countRisk({ key, oneCount, memo, isFiltered, row, inChart }) {
+  function countRisk({ key, oneCount, memo, isFiltered, row, shouldInclude }) {
     if (hasConfigError(key, validateRiskProp) || !row) return;
     const { x_map, y_map, colOver, x_column, y_column } = getChartProps(key);
 
@@ -579,7 +597,7 @@ async function getCountsFromFile(inputJSON) {
       memo.xMap = _.toMap(_.getArray(x_map));
       memo.yMap = _.toMap(_.getArray(y_map));
     }
-    if (!inChart) return;
+    if (!shouldInclude) return;
 
     const x = memo.xMap.get(row[x_column].trim());
     const y = memo.yMap.get(row[y_column].trim());
@@ -871,7 +889,7 @@ async function getCountsFromFile(inputJSON) {
   /* ------------------------ chart filters ------------------------ */
 
   // Applies the chart's own filter (not the user's category filter).
-  function includeRowInChart(key, row) {
+  function isRowChartFilterMatch(key, row) {
     const memo = allCounts.memo[key];
     if (totalRowCounts === 1) initChartFilter(key, memo);
     if (!memo.chartFilter) return true;
@@ -1065,6 +1083,7 @@ function barData({ chartProps, oneCount, memo }) {
     x_dataType,
     x_sortOn = "v",
     x_sortOrder = "a",
+    x_others = DISPLAY_OTHERS,
   } = chartProps;
   const cats = memo ? dataTypes[x_dataType].getCategories(memo) : [];
 
@@ -1073,20 +1092,18 @@ function barData({ chartProps, oneCount, memo }) {
     return {
       x,
       count: c?.filteredCount ?? 0,
-      // FIXME: probably should be c?.filteredSum. As written, "Sum" bars
-      // show counts and "Average" bars always come out as 1.
-      sum: c?.filteredCount ?? 0,
+      sum: c?.filteredSum ?? 0,
       totalCount: c?.totalCount ?? 0,
       totalSum: c?.totalSum ?? 0,
     };
   };
-
   const mustCats = cats.map((cat) => toRow(cat));
-  const specials = SPECIAL_CATS.map((cat) =>
-    toRow(cat, symbolToDisplay(cat)),
-  ).filter((row) => row.count > 0);
+  const specialCats = [...SPECIAL_CATS, x_others];
+  const specials = specialCats
+    .map((cat) => toRow(cat, cat))
+    .filter((row) => row.count > 0);
   const optionals = Object.keys(oneCount)
-    .filter((key) => !SPECIAL_CATS.includes(key) && !cats.includes(key))
+    .filter((key) => !specialCats.includes(key) && !cats.includes(key))
     .map((key) => toRow(key));
 
   const sortKey = getBarSortKey(x_sortOn, countType);
@@ -1103,22 +1120,17 @@ function barData({ chartProps, oneCount, memo }) {
   const removed = sorted.slice(maxOptionals);
 
   if (removed.length > 0) {
-    let others = specials.find((row) => row.x === DISPLAY_OTHERS);
-    if (!others) {
-      others = {
-        x: DISPLAY_OTHERS,
-        count: 0,
-        sum: 0,
-        totalCount: 0,
-        totalSum: 0,
-      };
-      specials.push(others);
-    }
+    let rest = specials.find((row) => row.x === x_others);
+    if (!rest)
+      specials.push(
+        (rest = { x: x_others, count: 0, sum: 0, totalCount: 0, totalSum: 0 }),
+      );
+
     for (const row of removed) {
-      others.count += row.count;
-      others.sum += row.sum;
-      others.totalCount += row.totalCount;
-      others.totalSum += row.totalSum;
+      rest.count += row.count;
+      rest.sum += row.sum;
+      rest.totalCount += row.totalCount;
+      rest.totalSum += row.totalSum;
     }
   }
 

@@ -10,22 +10,22 @@ export { drawChart, createCallout, destroyAllCharts };
 
 const PLOT_STYLE = "width:100%;height:100%;font-family:inherit;";
 
-function drawChart(key, data, clickCallback) {
+function drawChart(key, data) {
   const { chartType } = Param.getParam("chart-properties", key);
 
-  if (chartType === "Note") return createNoteChart(key, data, clickCallback);
+  if (chartType === "Note") return createNoteChart(key, data);
 
   if (!data) return craeateErrorChart(key);
 
-  if (_.is2X2(chartType)) return createHeatMapChart(key, data, clickCallback);
+  if (_.is2X2(chartType)) return createHeatMapChart(key, data);
 
-  if (_.isTable(chartType)) return createTableChart(key, data, clickCallback);
+  if (_.isTable(chartType)) return createTableChart(key, data);
 
-  if (chartType === "Plan") return createPlanChart(key, data, clickCallback);
+  if (chartType === "Plan") return createPlanChart(key, data);
 
-  if (chartType === "Trend") return createTrendChart(key, data, clickCallback);
+  if (chartType === "Trend") return createTrendChart(key, data);
 
-  createBarChart(key, data, clickCallback);
+  createBarChart(key, data);
 }
 function craeateErrorChart(key) {
   const div = _.select(`#${getChartId(key)} > div`);
@@ -34,32 +34,32 @@ function craeateErrorChart(key) {
   const plot = _.createElements(`<div style="min-height:10rem"></div>`);
   div.append(plot);
 }
-function render(
-  index,
-  scales,
-  values,
-  dimensions,
-  context,
-  next,
-  key,
-  callback,
-) {
-  const el = next(index, scales, values, dimensions, context);
-  if (callback) {
-    const elements = el.querySelectorAll("rect");
+// function render(
+//   index,
+//   scales,
+//   values,
+//   dimensions,
+//   context,
+//   next,
+//   key,
+//   callback,
+// ) {
+//   const el = next(index, scales, values, dimensions, context);
+//   if (callback) {
+//     const elements = el.querySelectorAll("rect");
 
-    for (let i = 0; i < elements.length; i++) {
-      const target = elements[i];
-      const cat = values.channels.x.value[index[i]];
-      target.addEventListener("click", () => {
-        if (callback) callback(key, cat);
-      });
-    }
-  }
-  return el;
-}
+//     for (let i = 0; i < elements.length; i++) {
+//       const target = elements[i];
+//       const cat = values.channels.x.value[index[i]];
+//       target.addEventListener("click", () => {
+//         if (callback) callback(key, cat);
+//       });
+//     }
+//   }
+//   return el;
+// }
 
-function createBarChart(key, { data }, clickCallback) {
+function createBarChart(key, { data }) {
   const { countType, x_label, chartTitleWithIndex } = Param.getParam(
     "chart-properties",
     key,
@@ -71,9 +71,9 @@ function createBarChart(key, { data }, clickCallback) {
   const barY = {
     x,
     y,
-    title: (d) => `${d[x]}: ${d[y]}`,
+    ariaLabel: (d) => `${d[x]}: ${d[y]}`,
     fill: "var(--color-brand)",
-    render: (...args) => render(...args, key, clickCallback),
+    // render: (...args) => render(...args, key, ),
   };
 
   const text = { x, y, text: (d) => d[y], dy: -5, lineAnchor: "bottom" };
@@ -106,7 +106,7 @@ function getCssContrastColor(bgColor) {
   document.body.removeChild(tempEl);
   return computedColor;
 }
-function createHeatMapChart(key, chartData, clickCallback) {
+function createHeatMapChart(key, chartData) {
   const RAG_COLORS = [
     "--color-green",
     "--color-green-amber",
@@ -122,6 +122,7 @@ function createHeatMapChart(key, chartData, clickCallback) {
   } = chartData;
 
   const {
+    chartType,
     chartTitleWithIndex,
     x_column,
     y_column,
@@ -156,7 +157,7 @@ function createHeatMapChart(key, chartData, clickCallback) {
     if (i === -1) return "red";
     return getCssContrastColor(RAG_COLORS[i]);
   }
-
+  const join = chartType === "State Change" ? " > " : " - ";
   const plot = Plot.plot({
     padding: 0, //padding between cells
     height: 450,
@@ -186,7 +187,7 @@ function createHeatMapChart(key, chartData, clickCallback) {
         y: (d) => d.y,
         fill: (d) => d.fill,
         inset: 1,
-        title: (d) => d.x + "\n" + d.y + "\n" + d.v,
+        ariaLabel: (d) => d.y + join + d.x + ": " + d.v,
         // render: (...args) => render(...args),
       }),
       Plot.text(data, {
@@ -232,7 +233,7 @@ function createTableChart(key, { data, labels }) {
 
   chartDiv.append(_.createElements(html));
 }
-function createPlanChart(key, { data }, clickCallback) {
+function createPlanChart(key, { data }) {
   const { annotations, firstLabel, secondLabel, chartTitleWithIndex } =
     Param.getParam("chart-properties", key);
   const oneConfig = Param.getParam("chart-properties", key);
@@ -332,7 +333,7 @@ function createPlanChart(key, { data }, clickCallback) {
         fill: "rag",
         // stroke: (d) => (d.rag === "Plan" ? "none" : "black"),
         // stroke: "none",
-        title: (d) => plotTitle(d),
+        ariaLabel: (d) => plotTitle(d),
       }),
       // Plot.text(plotData, {
       //   x: "end",
@@ -357,7 +358,7 @@ function createPlanChart(key, { data }, clickCallback) {
         y: "row",
         fill: "rag",
         symbol: "diamond",
-        title: (d) => plotTitle(d),
+        ariaLabel: (d) => plotTitle(d),
       }),
       // Plot.ruleY(plotData, {
       Plot.arrow(plotData, {
@@ -376,7 +377,7 @@ function createPlanChart(key, { data }, clickCallback) {
   div.append(p);
 }
 
-function createTrendChart(key, { domain, data }, clickCallback) {
+function createTrendChart(key, { domain, data }) {
   const config = Param.getParam("config");
   // const { reportDate } = Param.getParam("config");
   const { annotations, x_label, x_column, chartTitleWithIndex } =
@@ -484,7 +485,6 @@ function createCallout(key, callout) {
   if (!e) return;
   const { value, message, valueType, total, format = "donut" } = callout;
   const valuePlace = _.select("#value", e);
-  valuePlace.title = value;
   const display = isNaN(value)
     ? value
     : value.toLocaleString(undefined, {
@@ -494,7 +494,9 @@ function createCallout(key, callout) {
   const hasDonutData = total && value / total <= 1 && value / total >= 0;
 
   if (format === "donut" && hasDonutData)
-    valuePlace.append(donutChart(value / total, { display, valueType, total }));
+    valuePlace.append(
+      donutChart(value / total, { display, valueType, total, rawValue: value }),
+    );
   else valuePlace.append(donutChart(value, { display, valueType }));
 
   // _.select("#value", e).textContent = display;
@@ -562,7 +564,7 @@ opacity: 0.8;
 background: radial-gradient(#444CF7 15%, transparent 16%) 0 0, radial-gradient(#444CF7 15%, transparent 16%) 5px 5px, radial-gradient(#444CF733 15%, transparent 20%) 0 1px, radial-gradient(#444CF733 15%, transparent 20%) 5px 6px;
 background-size: 10px 10px;
 */
-function donutChart(value, { valueType = "max", total, display }) {
+function donutChart(value, { valueType = "max", total, display, rawValue }) {
   const isValidValue = !isNaN(value); // && value >= 0 && value <= 1;
   // const valueType = options?.valueType ?? "max";
   // const showMax = valueType.toLowerCase() === "max";
@@ -632,8 +634,11 @@ function donutChart(value, { valueType = "max", total, display }) {
       )
       // .attr("stroke", "var(--color-brand)")
       .attr("d", arc)
-      .append("title")
-      .text((d) => `${Math.round(100 * d.data.value).toLocaleString()}%`);
+      .attr(
+        "aria-label",
+        (d) => `${Math.round(100 * d.data.value).toLocaleString()}%`,
+      );
+    // .text((d) => `${Math.round(100 * d.data.value).toLocaleString()}%`);
   }
   const text = display; //isValidValue && display ? display : "Invalid";
   svg
@@ -647,6 +652,7 @@ function donutChart(value, { valueType = "max", total, display }) {
     .append("text")
     .attr("x", 0)
     .attr("y", 0)
+    .attr("aria-label", rawValue)
     .text(text);
   return svg.node();
 }

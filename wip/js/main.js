@@ -8,6 +8,7 @@ import {
   setItem,
   getItem,
   getChartId,
+  getKey,
   clearCounts,
 } from "./util.js";
 
@@ -40,12 +41,102 @@ window.addEventListener("load", (event) => {
   if (preset in presets) loadConfigFile(presets[preset]);
   else loadConfigFile(preset);
 });
+
+const supportsHover = window.matchMedia("(hover: hover)").matches;
+const tooltip = document.querySelector(".tooltip");
+
+const isFilterableBar = (el) =>
+  el instanceof SVGRectElement && el.closest('[data-chart-type="Bar"]');
+
+function getCategoryFromLabel(el) {
+  const label = el.getAttribute("aria-label")?.trim();
+  if (!label) return null;
+
+  const [category] = label.split(":");
+  return category?.trim() || null;
+}
+
+function tryFilterChart(el, containerId) {
+  if (!isFilterableBar(el)) return;
+
+  const category = getCategoryFromLabel(el);
+  if (!category) return;
+  tooltip.hidePopover();
+  filterChart(getKey(containerId), category);
+}
+const isSameTooltipOpen = (label) =>
+  tooltip?.matches(":popover-open") && tooltip.textContent === label;
+
+function showToolTip(el, container) {
+  if (!(el instanceof Element) || !tooltip) return false;
+
+  const text = el.getAttribute("aria-label")?.trim() ?? "";
+  // const isOpen = tooltip.matches(":popover-open");
+
+  if (isSameTooltipOpen(text)) return true;
+
+  tooltip.hidePopover();
+  if (!text) return false;
+
+  const { left, top, width } = el.getBoundingClientRect();
+  tooltip.textContent = text;
+  tooltip.style.left = `${left + width / 2}px`;
+  tooltip.style.top = `${top - 6}px`;
+  tooltip.showPopover();
+  if (container && el instanceof SVGRectElement) {
+    removeHover();
+    el.classList.add("is-hovered");
+  }
+
+  return true;
+}
+
+function removeHover() {
+  const rects = _.selectAll("rect");
+  rects.forEach((rect) => rect.classList.remove("is-hovered"));
+}
+
 document.addEventListener("click", (e) => {
-  const div = e.target.closest(".callout, .chart");
-  if (!div) return;
-  const id = div.id;
-  selectDiv("#" + id);
+  const target = e.target;
+  if (!(target instanceof Element)) return;
+
+  const container = target.closest(".callout, .chart");
+  if (!container?.id) {
+    unSelectDivs();
+    removeHover();
+    return;
+  }
+
+  selectDiv(`#${container.id}`);
+
+  if (supportsHover) {
+    tryFilterChart(target, container.id);
+    return;
+  }
+
+  // Non-hover / touch flow: first tap opens tooltip, second tap on same label filters
+  const label = target.getAttribute("aria-label")?.trim();
+
+  if (isSameTooltipOpen(label)) {
+    tryFilterChart(target, container.id);
+    return;
+  }
+
+  showToolTip(target, container);
 });
+
+if (supportsHover) {
+  let lastHovered = null;
+
+  document.addEventListener("pointermove", (e) => {
+    const target = e.target;
+    if (!(target instanceof Element) || target === lastHovered) return;
+
+    lastHovered = target;
+    showToolTip(target);
+  });
+}
+
 window.addEventListener("error", (event) => {
   const message = `Unhandled error. ${event.type}: ${event.message}`;
   console.trace(message);
@@ -124,6 +215,7 @@ async function showInitialChoice({ url, loadNewData }) {
   return;
 }
 async function countNow(filter) {
+  console.log({ filter });
   Logger.startLogs();
   const config = Param.getParam("config");
   const json = JSON.stringify({ filter, config });
@@ -193,8 +285,9 @@ function showCharts() {
   const allCounts = getCounts();
 
   const calloutContainer = _.clearHTML(".callout-container");
-
-  const button = `<button tabindex="0">&#8942;</button>`;
+  //&#9776; hamburger menu
+  //&#8942; three vertical dots
+  const button = `<button aria-label="menu" tabindex="0">&#9776;</button>`;
   const callouts = allCounts.callouts ?? {};
   for (const key in callouts) {
     const div = _.createElements(
@@ -232,7 +325,7 @@ function showCharts() {
 
     const data = allCounts.data[key];
     // const memo = allCounts.memo[key]
-    drawChart(key, data, chartClick);
+    drawChart(key, data);
 
     function createChartPlaceholder() {
       const containerId = getChartId(key);
@@ -264,9 +357,7 @@ function showCharts() {
   }
 }
 
-async function chartClick(key, category) {
-  const chartContainer = "#chart-container" + key;
-  selectDiv(chartContainer);
+async function filterChart(key, category) {
   if (!category) return;
   const allCounts = getCounts();
 
@@ -275,7 +366,7 @@ async function chartClick(key, category) {
     if (k !== category) v.include = !v.include;
 
   await countNow(allCounts);
-  scrollToChart(key)
+  scrollToChart(key);
 }
 
 function menu(action) {
@@ -331,7 +422,7 @@ function updateDataSource(sources, names) {
     const text = names?.[i] ?? filename(source);
     const a = _.createElements(
       `<span class="tag-info">
-          <a target="_blank" href="${source}" data-title="Click to view the file",">${text}</a>
+          <a target="_blank" href="${source}" aria-label="Click to view the file",">${text}</a>
         </span`,
     );
     dataSource.appendChild(a);
@@ -384,15 +475,23 @@ function scrollToChart(key) {
   selectDiv(chartId);
 }
 
-function selectDiv(selector) {
-  const theDiv = _.select(selector);
-  if (!theDiv) return;
-  const isSelected = theDiv.classList.contains("selected");
+function unSelectDivs() {
   const divs = _.selectAll(".selected");
   divs.forEach((div) => {
     div.classList.remove("selected");
   });
+}
+
+function selectDiv(selector) {
+  const theDiv = _.select(selector);
+  if (!theDiv) return;
+  const isSelected = theDiv.classList.contains("selected");
   if (isSelected) return;
+  // const divs = _.selectAll(".selected");
+  // divs.forEach((div) => {
+  //   div.classList.remove("selected");
+  // });
+  unSelectDivs();
   theDiv.classList.add("selected");
 }
 

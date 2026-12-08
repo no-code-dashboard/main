@@ -1,5 +1,5 @@
 "use strict";
-import { ANNOTATION_POSITIONS } from "./common.js";
+import { ANNOTATION_POSITIONS, DISPLAY_OTHERS } from "./common.js";
 import { Dialog } from "./dialog.js";
 import { _ } from "./util.js";
 import {
@@ -325,6 +325,7 @@ class AxisUi {
         name: "listType",
       },
       { tag: "text", label: "Categories", name: "categories" },
+      { tag: "text", label: "Show others as", name: "others", placeholder: DISPLAY_OTHERS },
       { tag: "text", label: "Axis label", name: "label" },
     ];
     const elements = els.map((e) =>
