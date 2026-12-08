@@ -294,41 +294,6 @@ figure > h3 {
   font-size: 0.875rem;
   /* color: #4b5563; */
 }
-/*************************************************************** tooltip*/
-[data-title]:hover:after {
-  opacity: 1;
-  transition: all 0.1s ease 0.5s;
-  visibility: visible;
-  z-index: 99999;
-}
-[data-title]:after {
-  content: attr(data-title);
-  /* width: max-content; */
-  /* max-width: 100%; */
-  /* background-color: white; */
-  /* color: #111; */
-  font: inherit;
-  position: absolute;
-  padding: 1em;
-  bottom: -1.6em;
-  background: var(--surface-1);
-  /* display: flex; */
-  /* left: 100%; */
-
-  /* white-space: nowrap; */
-  /* box-shadow: 1px 1px 3px #222222; */
-  box-shadow: var(--shadow-4);
-  opacity: 0;
-  border: 1px solid var(--text-1);
-  /* z-index: 99999; */
-  visibility: hidden;
-  & .left {
-    right: 0;
-  }
-}
-[data-title] {
-  position: relative;
-}
 /**************************************************************** tags */
 .tags {
   display: flex;
@@ -421,40 +386,93 @@ figure > h3 {
 
 /* chart hovers */
 
-[data-chart-type="Bar"]:has(rect:hover) rect:not(:hover) {
-  opacity: 0.2;
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--text-2) /*#222*/;
+  color: var(--surface-2) /* #fff*/;
+  font:
+    12px/1.3 system-ui,
+    sans-serif;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
 }
 
-:is(
-    [data-chart-type="State Change"],
-    [data-chart-type="2X2"],
-    [data-chart-type="Risk"],
-    [data-chart-type="Plan"]
-  )
-  svg {
-  [fill] {
-    transition: opacity 0.2s;
-  }
-
-  &:has([fill="var(--color-red)"]:hover)
-    [fill]:not([fill="var(--color-red)"], text, tspan),
-  &:has([fill="var(--color-amber-red)"]:hover)
-    [fill]:not([fill="var(--color-amber-red)"], text, tspan),
-  &:has([fill="var(--color-amber)"]:hover)
-    [fill]:not([fill="var(--color-amber)"], text, tspan),
-  &:has([fill="var(--color-green-amber)"]:hover)
-    [fill]:not([fill="var(--color-green-amber)"], text, tspan),
-  &:has([fill="var(--color-green)"]:hover)
-    [fill]:not([fill="var(--color-green)"], text, tspan) {
+[data-chart-type="Bar"] svg {
+  /* When any child has .is-hovered, dim all other children */
+  :has(> .is-hovered) > :not(.is-hovered) {
     opacity: 0.2;
   }
-  /* Safeguard: text is never dimmed */
-  text,
-  tspan {
+
+  /* Keep the hovered element itself at full opacity */
+  > .is-hovered {
     opacity: 1;
   }
 }
 
+[data-chart-type="State Change"],
+[data-chart-type="2X2"],
+[data-chart-type="Risk"],
+[data-chart-type="Plan"] svg {
+  /* Dim all sibling rects when any rect is hovered */
+  :has(> rect.is-hovered) > rect {
+    opacity: 0.2;
+  }
+
+  /* Restore full opacity for rects matching the hovered fill */
+  :has(> rect.is-hovered[fill="var(--color-red)"])
+    > rect[fill="var(--color-red)"],
+  :has(> rect.is-hovered[fill="var(--color-amber-red)"])
+    > rect[fill="var(--color-amber-red)"],
+  :has(> rect.is-hovered[fill="var(--color-amber)"])
+    > rect[fill="var(--color-amber)"],
+  :has(> rect.is-hovered[fill="var(--color-green-amber)"])
+    > rect[fill="var(--color-green-amber)"],
+  :has(> rect.is-hovered[fill="var(--color-green)"])
+    > rect[fill="var(--color-green)"] {
+    opacity: 1;
+  }
+}
+@media (hover: hover) {
+  [data-chart-type="Bar"]:has(rect:hover) rect:not(:hover) {
+    opacity: 0.2;
+  }
+
+  :is(
+      [data-chart-type="State Change"],
+      [data-chart-type="2X2"],
+      [data-chart-type="Risk"],
+      [data-chart-type="Plan"]
+    )
+    svg {
+    [fill] {
+      transition: opacity 0.2s;
+    }
+
+    &:has([fill="var(--color-red)"]:hover)
+      [fill]:not([fill="var(--color-red)"], text, tspan),
+    &:has([fill="var(--color-amber-red)"]:hover)
+      [fill]:not([fill="var(--color-amber-red)"], text, tspan),
+    &:has([fill="var(--color-amber)"]:hover)
+      [fill]:not([fill="var(--color-amber)"], text, tspan),
+    &:has([fill="var(--color-green-amber)"]:hover)
+      [fill]:not([fill="var(--color-green-amber)"], text, tspan),
+    &:has([fill="var(--color-green)"]:hover)
+      [fill]:not([fill="var(--color-green)"], text, tspan) {
+      opacity: 0.2;
+    }
+    /* Safeguard: text is never dimmed */
+    text,
+    tspan {
+      opacity: 1;
+    }
+  }
+}
+
+@media (hover: none) {
+}
 /* chart animations */
 
 @media (prefers-reduced-motion: no-preference) {

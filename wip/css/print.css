@@ -2,7 +2,13 @@
   /* 1. Set the page margins you want (e.g., 15mm or 1 inch) */
   @page {
     size: auto;
-    /* margin: 10mm; */
+    margin: 1inch;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: sans-serif;
+      font-size: 12px;
+      color: #475569;
+    }
   }
 
   /* 2. Hide everything on the page except your chart container */
