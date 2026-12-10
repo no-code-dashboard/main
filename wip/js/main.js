@@ -215,7 +215,6 @@ async function showInitialChoice({ url, loadNewData }) {
   return;
 }
 async function countNow(filter) {
-  console.log({ filter });
   Logger.startLogs();
   const config = Param.getParam("config");
   const json = JSON.stringify({ filter, config });
@@ -532,7 +531,6 @@ async function loadNewData(file, filename, url) {
     const dataDescription = await Counter.getCountsFromFile(
       _.stringify({ blob }),
     );
-    console.log({ dataDescription });
     Param.autoCreateConfig(blob, dataDescription);
   }
 
@@ -677,7 +675,6 @@ async function loadAConfig(config, isPreset = false) {
   const { files } = config;
   if (files.length === 0) {
     Param.setParam("config-replace", { newConfig: config });
-    console.log({ config });
     return;
   }
   setLoader("show-progress");

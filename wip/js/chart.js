@@ -289,7 +289,7 @@ function createPlanChart(key, { data }) {
     "brand",
     ...(hasRag ? BRAG.map(([_, c]) => c) : hasSecondDate ? ["plus-90"] : []),
   ].map((c) => `var(--color-${c})`);
-  range[0] = "black";
+  range[0] = "var(--color-brand)";
   const dateFormat = (d) => {
     return d3.timeFormat("%d %b")(d); // d.toDateString().substring(4, 10)
   };

@@ -77,6 +77,7 @@ function showChartMenus(key, reCreateCharts) {
     { tag, label: "Remove chart" },
     { tag, label: "Clone chart" },
     { tag, label: "Add calllout" },
+    { tag, label: "Remove all filters" },
     { tag, label: "Close" },
   ];
   if (cannotFilterChart) {
@@ -84,13 +85,25 @@ function showChartMenus(key, reCreateCharts) {
     buttons[0]["aria-label"] = "Cannot filter chart";
   }
   const filters = getChartsWithFilter();
-  if (filters.length > 0)
-    buttons.forEach((button) => {
-      if (button.label === "Filter chart") return;
-      if (button.label === "Close") return;
+  const isFiltered = filters.length;
+  buttons.forEach((button) => {
+    const label = button.label;
+    if (label === "Close") return;
+    if (isFiltered && label === "Filter chart") return;
+    if (!isFiltered && label === "Remove all filters") {
       button.disabled = "disabled";
-      button["aria-label"] = "Remove filters to enable button";
-    });
+      return;
+    }
+    if (
+      isFiltered &&
+      ["Config chart", "Remove chart", "Clone chart", "Add calllout"].includes(
+        label,
+      )
+    ) {
+      button.disabled = "disabled";
+      button["aria-label"] = "Remove all filters to enable button";
+    }
+  });
 
   Dialog.make(buttons, {
     callback,
@@ -117,6 +130,7 @@ function showChartMenus(key, reCreateCharts) {
     if (label === "Definitely remove") removeChart(key, reCreateCharts);
     if (label === "Clone chart") cloneChart(key, reCreateCharts);
     if (label === "Add calllout") addCallout(key, reCreateCharts);
+    if (label === "Remove all filters") clearAllFilters(key, reCreateCharts);
   }
 }
 ///////////////////////////////
@@ -342,6 +356,21 @@ function filterChart(key, reCreateCharts) {
     names[0].checked = "checked";
   }
 }
+function clearAllFilters(key, reCreateCharts) {
+  // const allCounts = getCounts();
+  // const counts = allCounts.counts;
+  // const memo = allCounts.memo;
+  // for (const [key, value] of Object.entries(counts)) {
+  //   for (const k in value) {
+  //     delete counts[key][k].include;
+  //     // delete memo[key].includeOthers;
+  //   }
+  // }
+
+  // saveCounts(allCounts);
+  reCreateCharts(key, true);
+}
+
 function showCalloutMenu(key, reCreateCharts, scrollToChart) {
   const { chartNumber } = Param.getParam("callouts", key);
   const buttons = [

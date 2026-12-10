@@ -66,6 +66,7 @@ const plan = {
           { tag: "text", label: "Label", name: "secondLabel" },
         ],
       },
+      // {tag: "color", options: ["brand","--color-brand", "red", "--color-red"]},
       {
         tag: "details",
         legend: "RAG ",
