@@ -20,6 +20,10 @@
   --color-amber-red: hsl(from var(--color-brand) 22.5 s l);
   --color-green: hsl(from var(--color-brand) 120 s l);
   --color-green-amber: hsl(from var(--color-brand) 82.5 s l);
+
+  --color-brand-1: hsl(from var(--color-brand) calc(h - 45) s l);
+  --color-brand-2: hsl(from var(--color-brand) calc(h + 45) s l);
+
   --color-plus-90: hsl(from var(--color-brand) calc(h + 90) s l);
   --color-plus-180: hsl(from var(--color-brand) calc(h + 180) s l);
   --color-plus-270: hsl(from var(--color-brand) calc(h + 270) s l);

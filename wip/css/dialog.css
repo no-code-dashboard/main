@@ -77,9 +77,7 @@
     -webkit-box-align: center;
     -ms-flex-align: center;
     align-items: center;
-    & :last-child {
-      /* & :last-child > input[type="text"] { */
-      /* & > input[type="text"] { */
+    > :nth-child(2):last-child {
       flex-grow: 1;
     }
   }
@@ -139,51 +137,75 @@ label:has(+ *:disabled) {
   cursor: not-allowed;
 }
 
-/* TaggedInput */
-
 .tdi-wrapper {
+  --w: 220px; /* total width of text input + arrow */
+  --arrow: 24px; /* width of the select arrow area */
+  --h: 35px;
+
   position: relative;
-  & button {
-    svg {
-      width: 15px;
-      height: 15px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-    }
-  }
-  & input[type="date"] {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-    width: 1px;
-    height: 1px;
-    top: 100%;
-    left: 0;
-  }
-
-  & .tdi-panel {
-    position: absolute;
-    top: calc(100% + 0.25rem);
-    left: 0;
-    min-width: 100%;
-    z-index: 20;
-    /* max-height: 200px; */
-    overflow-y: auto;
-    display: none;
-    background-color: var(--surface-1);
-    box-shadow: var(--shadow-4);
-    padding: 0.5rem;
-    /* transition: 1.5s; */
-  }
-  & .tdi-panel.tdi-open {
-    display: block;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  height: var(--h);
+  flex-grow: 1;
+  /* Text input sits on top, leaving the arrow area uncovered */
+  & input[type="text"] {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    /* width: calc(var(--w) - var(--arrow)); */
+    margin-right: .25rem;
+    height: 100%;
+    padding: 0 8px;
+    border: 1px solid #999;
+    /* border-right: none; */
+    border-radius: 4px 0 0 4px;
+    background: #fff; /* must be opaque to hide the select underneath */
   }
 
-  & .tdi-tag-item {
-    padding: 0.5rem;
-    font-size: small;
+  /* Select spans the full width, underneath the text input */
+  & selectx {
+    /* color: transparent; */
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: var(--w);
+    height: 100%;
+    border: 1px solid #999;
+    border-radius: 4px;
+    background-color: #fff;
     cursor: pointer;
-    white-space: nowrap;
+  }
+
+  /* Date input reduced to its calendar icon, right of the arrow */
+  & select,
+  & input[type="date"] {
+    box-sizing: border-box;
+    width: 28px;
+    height: 100%;
+    /* margin-left: calc(var(--arrow) + 4px); */
+    padding: 0;
+    /* border: 1px solid var(--text-1); */
+    background: transparent;
+    color: transparent; /* hides the date text (Firefox) */
+    cursor: pointer;
+  }
+  & select {
+    color: currentColor;
+    text-indent: 3ch;
+  }
+
+  & input[type="date"]::-webkit-datetime-edit,
+  & input[type="date"]::-webkit-inner-spin-button,
+  & input[type="date"]::-webkit-clear-button {
+    display: none; /* hides the date text (Chrome/Edge/Safari) */
+  }
+
+  & input[type="date"]::-webkit-calendar-picker-indicator {
+    margin: 0;
+    padding: 4px;
+    cursor: pointer;
   }
 }
