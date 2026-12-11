@@ -38,6 +38,10 @@ export const ANNOTATION_POSITIONS = [
   "bottom vertical",
 ];
 
+export const RAG_COLORS = ["green", "green-amber", "amber", "amber-red", "red"];
+export const BRAND_COLORS = ["brand", "brand-1", "brand-2"];
+export const OTHER_COLORS = ["dark", "light"];
+
 const region = undefined; // to do move to param?
 
 export const MONTHS = Array.from({ length: 12 }, (_, m) => {

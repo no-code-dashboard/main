@@ -6,6 +6,7 @@ import { _, getChartId } from "./util.js";
 import { Param } from "./param.js";
 import { markdownToHtml } from "./markdown.js";
 import { validateAnnotations } from "./validation.js";
+import { RAG_COLORS } from "./common.js";
 export { drawChart, createCallout, destroyAllCharts };
 
 const PLOT_STYLE = "width:100%;height:100%;font-family:inherit;";
@@ -15,7 +16,7 @@ function drawChart(key, data) {
 
   if (chartType === "Note") return createNoteChart(key, data);
 
-  if (!data) return craeateErrorChart(key);
+  if (!data) return createErrorChart(key);
 
   if (_.is2X2(chartType)) return createHeatMapChart(key, data);
 
@@ -27,7 +28,7 @@ function drawChart(key, data) {
 
   createBarChart(key, data);
 }
-function craeateErrorChart(key) {
+function createErrorChart(key) {
   const div = _.select(`#${getChartId(key)} > div`);
   _.clearHTML(div);
 
@@ -107,13 +108,7 @@ function getCssContrastColor(bgColor) {
   return computedColor;
 }
 function createHeatMapChart(key, chartData) {
-  const RAG_COLORS = [
-    "--color-green",
-    "--color-green-amber",
-    "--color-amber",
-    "--color-amber-red",
-    "--color-red",
-  ].map((c) => `var(${c})`);
+  const RAGS = RAG_COLORS.map((c) => `var(--color-${c})`);
 
   const chartProps = Param.getParam("chart-properties", key);
   const {
@@ -142,7 +137,7 @@ function createHeatMapChart(key, chartData) {
     return set(0);
 
     function set(...args) {
-      return args.map((arg) => RAG_COLORS[arg]);
+      return args.map((arg) => RAGS[arg]);
     }
   }
   const color = {
@@ -155,7 +150,7 @@ function createHeatMapChart(key, chartData) {
   function getContrastingColor(x) {
     const i = countDomain.findIndex((v) => v === x);
     if (i === -1) return "red";
-    return getCssContrastColor(RAG_COLORS[i]);
+    return getCssContrastColor(RAGS[i]);
   }
   const join = chartType === "State Change" ? " > " : " - ";
   const plot = Plot.plot({
@@ -234,8 +229,14 @@ function createTableChart(key, { data, labels }) {
   chartDiv.append(_.createElements(html));
 }
 function createPlanChart(key, { data }) {
-  const { annotations, firstLabel, secondLabel, chartTitleWithIndex } =
-    Param.getParam("chart-properties", key);
+  const {
+    annotations,
+    firstLabel,
+    secondLabel,
+    chartTitleWithIndex,
+    color_1 = "brand",
+    color_2 = "brand-1"
+  } = Param.getParam("chart-properties", key);
   const oneConfig = Param.getParam("chart-properties", key);
   const config = Param.getParam("config");
 
@@ -286,10 +287,11 @@ function createPlanChart(key, { data }) {
         : []),
   ];
   const range = [
-    "brand",
-    ...(hasRag ? BRAG.map(([_, c]) => c) : hasSecondDate ? ["plus-90"] : []),
+    color_1,
+    ...(hasRag ? BRAG.map(([_, c]) => c) : hasSecondDate ? [color_2] : []),
   ].map((c) => `var(--color-${c})`);
-  range[0] = "var(--color-brand)";
+  const theColor = getCssContrastColor(range[0]);
+  console.log({ c: range[0], theColor });
   const dateFormat = (d) => {
     return d3.timeFormat("%d %b")(d); // d.toDateString().substring(4, 10)
   };
@@ -348,7 +350,7 @@ function createPlanChart(key, { data }) {
         // x: (d) => d.start + (d.end) / 2,
         y: "row",
         text: "label",
-        fill: (d) => (d.milestone ? "black" : "white"),
+        fill: (d) => (d.milestone ? "var(--text-1)" : theColor),
         textAnchor: "start",
         dx: 5,
       }),
