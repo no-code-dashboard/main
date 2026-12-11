@@ -23,6 +23,7 @@
 
   --color-brand-1: hsl(from var(--color-brand) calc(h - 45) s l);
   --color-brand-2: hsl(from var(--color-brand) calc(h + 45) s l);
+  --color-dark: var(--text-1);
 
   --color-plus-90: hsl(from var(--color-brand) calc(h + 90) s l);
   --color-plus-180: hsl(from var(--color-brand) calc(h + 180) s l);
