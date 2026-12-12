@@ -46,7 +46,7 @@ const plan = {
           { tag: "text", label: "Label", name: "firstLabel" },
           {
             tag: "select",
-            options: ["brand", "brand-1", "brand-2", "dark"],
+            options: ["contrast", "brand", "brand-1", "brand-2"],
             label: "Color",
             name: "color_1",
           },

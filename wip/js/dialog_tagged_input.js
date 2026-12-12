@@ -82,9 +82,30 @@ export class TaggedInput {
       });
     }
     if (date) {
-      button.addEventListener("click", () => {
-        date.showPicker();
+      // button.addEventListener("click", () => {
+      //   date.showPicker();
+      // });
+
+      button.addEventListener("click", (e) => {
+        // e.stopPropagation();
+        let openedNatively = false;
+        if (typeof date.showPicker === "function") {
+          try {
+            date.showPicker(); // modern browsers (Chrome, Edge)
+            openedNatively = true;
+          } catch (err) {
+            console.log(err)
+            // showPicker() throws in some contexts (e.g. cross-origin iframes,
+            // no user-activation, or browsers that restrict it) — fall back below.
+            openedNatively = false;
+          }
+        }
+        if (!openedNatively) {
+          date.focus();
+          date.click(); // fallback (e.g. Firefox/Safari, sandboxed iframes)
+        }
       });
+
       date.addEventListener("change", () => {
         input.value = date.value ? _.formatDate(date.value, "YYYY-MM-DD") : "";
         input.dispatchEvent(new Event("change", { bubbles: true }));

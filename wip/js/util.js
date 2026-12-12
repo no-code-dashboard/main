@@ -33,16 +33,15 @@ export {
  * @returns {string} formatted date
  */
 function formatDate(date, format = "YYYY-MM-DD") {
-  if (date instanceof Date && !isNaN(date.getTime()))
-    return date.toISOString().substring(0, 10);
+  const isDateInstance = date instanceof Date && !isNaN(date.getTime());
 
-  if (!isValidDate(date)) return DISPLAY_INVALID_DATE;
+  if (!isDateInstance) {
+    if (!isValidDate(date)) return DISPLAY_INVALID_DATE;
+    if (format === "YYYY-MM-DD")
+      return new Date(date).toISOString().substring(0, 10);
+  }
 
-  if (format === "YYYY-MM-DD")
-    return new Date(date).toISOString().substring(0, 10);
-
-  // const dateWithHyphen = date.replace(/\//g, "-").toUpperCase().trim();
-  const _date = new Date(date);
+  const _date = isDateInstance ? date : new Date(date);
 
   const d = _date.getDate();
   const m = _date.getMonth();
@@ -413,7 +412,7 @@ function toMap(arr) {
 }
 
 function getDuplicates(arr) {
-  if (!isArray(arr)) return []
+  if (!isArray(arr)) return [];
   const seen = {};
   const duplicates = [];
 
@@ -424,7 +423,7 @@ function getDuplicates(arr) {
       seen[a] = a; // First time seeing it
     }
   }
-  return duplicates
+  return duplicates;
 }
 
 function sortArrayOrObjects(arrObj, { key, order = "a" }) {
@@ -631,7 +630,7 @@ async function getFileSize(file) {
   }
 }
 // array functions
-//tmm = total, min, max 
+//tmm = total, min, max
 const tmm = (array, accessor) => {
   const data = (accessor ? array.map((v) => accessor(v)) : [...array])
     .filter((d) => !isNaN(d))

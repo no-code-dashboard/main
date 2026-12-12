@@ -234,8 +234,8 @@ function createPlanChart(key, { data }) {
     firstLabel,
     secondLabel,
     chartTitleWithIndex,
-    color_1 = "brand",
-    color_2 = "brand-1"
+    color_1 = "contrast",
+    color_2 = "brand-1",
   } = Param.getParam("chart-properties", key);
   const oneConfig = Param.getParam("chart-properties", key);
   const config = Param.getParam("config");
@@ -290,10 +290,14 @@ function createPlanChart(key, { data }) {
     color_1,
     ...(hasRag ? BRAG.map(([_, c]) => c) : hasSecondDate ? [color_2] : []),
   ].map((c) => `var(--color-${c})`);
-  const theColor = getCssContrastColor(range[0]);
-  console.log({ c: range[0], theColor });
+
+  const color_1_text =
+    color_1 === "contrast"
+      ? `var(--color-contrast-text)`
+      : getCssContrastColor(range[0]);
+
   const dateFormat = (d) => {
-    return d3.timeFormat("%d %b")(d); // d.toDateString().substring(4, 10)
+    return _.formatDate(d, "DD-MMM"); //d3.timeFormat("%d %b")(d); // d.toDateString().substring(4, 10)
   };
   const plotTitle = ({ start, end, secondStart, secondEnd, milestone }) => {
     const prefix = (start ? firstLabel : secondLabel) + ": ";
@@ -337,22 +341,12 @@ function createPlanChart(key, { data }) {
         // stroke: "none",
         ariaLabel: (d) => plotTitle(d),
       }),
-      // Plot.text(plotData, {
-      //   x: "end",
-      //   y: "row",
-      //   text: "label",
-      //   textAnchor: "start",
-      //   dx: 5,
-      // }),
-      Plot.text(plotData, {
-        x: "start",
-        // x: (d) => d.start,
-        // x: (d) => d.start + (d.end) / 2,
+      Plot.arrow(plotData, {
+        x: (d) => (d.lead ? d.secondStart : null),
+        x1: (d) => (d.lead ? d.lead : null),
+        x2: (d) => (d.lead ? d.secondStart : null),
         y: "row",
-        text: "label",
-        fill: (d) => (d.milestone ? "var(--text-1)" : theColor),
-        textAnchor: "start",
-        dx: 5,
+        // stroke: "rag",
       }),
       Plot.dot(plotData, {
         x: (d) => (d.milestone ? (d.start ?? d.secondStart) : null),
@@ -363,12 +357,15 @@ function createPlanChart(key, { data }) {
         ariaLabel: (d) => plotTitle(d),
       }),
       // Plot.ruleY(plotData, {
-      Plot.arrow(plotData, {
-        x: (d) => (d.lead ? d.secondStart : null),
-        x1: (d) => (d.lead ? d.lead : null),
-        x2: (d) => (d.lead ? d.secondStart : null),
+      Plot.text(plotData, {
+        x: "start",
+        // x: (d) => d.start,
+        // x: (d) => d.start + (d.end) / 2,
         y: "row",
-        // stroke: "rag",
+        text: "label",
+        fill: (d) => (d.milestone ? "currentColor" : color_1_text),
+        textAnchor: "start",
+        dx: 5,
       }),
     ],
   });
@@ -568,28 +565,11 @@ background-size: 10px 10px;
 */
 function donutChart(value, { valueType = "max", total, display, rawValue }) {
   const isValidValue = !isNaN(value); // && value >= 0 && value <= 1;
-  // const valueType = options?.valueType ?? "max";
-  // const showMax = valueType.toLowerCase() === "max";
-  // const topValueToDisplay = isValidValue ? (showMax ? value : 1 - value) : 0;
-
-  // const offsetAngle = Math.PI * (2 - topValueToDisplay);
-  // const data = [
-  //   { name: showMax ? "x" : "y", value: topValueToDisplay },
-  //   { name: showMax ? "y" : "x", value: 1 - topValueToDisplay },
-  // ];
+  
   const width = 200;
   const height = Math.min(width, 200);
   const radius = Math.min(width, height) / 2;
 
-  // const arc = d3
-  //   .arc()
-  //   .innerRadius(radius * 0.67)
-  //   .outerRadius(radius - 1);
-
-  // const pie = d3
-  //   .pie()
-  //   .sort(null)
-  //   .value((d) => d.value);
 
   const svg = d3
     .create("svg")
@@ -628,11 +608,12 @@ function donutChart(value, { valueType = "max", total, display, rawValue }) {
         })),
       )
       .join("path")
-      // .attr("fill", (d) => (d.data.name == "x" ? "var(--color-brand)" : "var(--text-2)"))
       // .attr("fill", "var(--color-brand)")
-      .attr("opacity", (d) => (d.data.name == "x" ? 1 : 0.3))
-      .attr("fill", (d) =>
-        d.data.name == "x" ? "var(--color-brand)" : "var(--color-plus-180)",
+      // .attr("opacity", (d) => (d.data.name == "x" ? 1 : 0.3))
+      .attr(
+        "fill",
+        (d) =>
+          d.data.name == "x" ? "var(--color-brand)" : "var(--color-brand-2)", // "var(--color-plus-180)",
       )
       // .attr("stroke", "var(--color-brand)")
       .attr("d", arc)
@@ -649,11 +630,11 @@ function donutChart(value, { valueType = "max", total, display, rawValue }) {
     .attr("font-size", "3rem")
     .attr("font-weight", "bold")
     .attr("text-anchor", "middle")
-    .attr("dominant-baseline", "central")
+    // .attr("dominant-baseline", "central")
     .attr("fill", "currentColor")
     .append("text")
     .attr("x", 0)
-    .attr("y", 0)
+    .attr("y", 15)
     .attr("aria-label", rawValue)
     .text(text);
   return svg.node();

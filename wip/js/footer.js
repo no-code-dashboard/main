@@ -2,7 +2,7 @@ const footer = `<hr style="margin: 0.5rem" />
           <a href="index.html">
             <img src="ncd.svg" width="50px" alt="no code dashboard" />
           </a>
-          <p>&copy; 2020-2026</p>
+          <p>&copy; 2024-2027</p>
           <p>
             Powered by
             <a href="https://www.papaparse.com" target="_blank">Papaparse, </a>
