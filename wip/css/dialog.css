@@ -146,7 +146,7 @@ label:has(+ *:disabled) {
     text-indent: 3ch;
     width: 2rem;
   }
-  & span {
+  & spanx {
     .date-trigger {
       position: relative;
       display: inline-block;
@@ -155,7 +155,7 @@ label:has(+ *:disabled) {
   & button {
     width: 2rem;
   }
-  input[type="date"] {
+  input[type="datex"] {
     position: absolute;
     inset: 0; /* same box as the button */
     width: 100%;
@@ -177,4 +177,27 @@ label:has(+ *:disabled) {
     padding: 4px;
     cursor: pointer;
   } */
+}
+
+.date-wrapper {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+
+.date-wrapper input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;          /* empty date inputs can collapse on iOS */
+  margin: 0;
+  opacity: 0;            /* don't use display:none or visibility:hidden */
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* keep keyboard focus visible */
+.date-wrapper:focus-within .date-button {
+  outline: 2px solid Highlight;
 }
