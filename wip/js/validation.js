@@ -263,7 +263,7 @@ function validatePlanProp(chartProps, columnNames) {
       if (!columnNames.includes(chartProps[c]))
         errors.push({ [c]: `Invalid, not in config` });
     });
-
+    // const [__, duplicates] = _.extractUniqueAndDuplicates()
   const seen = {};
   const duplicates = [];
 

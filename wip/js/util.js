@@ -426,6 +426,21 @@ function getDuplicates(arr) {
   return duplicates;
 }
 
+function extractUniqueAndDuplicates(arr) {
+  if (!isArray(arr)) return [];
+  const seen = {};
+  const duplicates = [];
+
+  for (const a of arr) {
+    if (seen[a]) {
+      duplicates.push(a);
+    } else {
+      seen[a] = a; // First time seeing it
+    }
+  }
+  return [Object.keys(seen), duplicates];
+}
+
 function sortArrayOrObjects(arrObj, { key, order = "a" }) {
   const value = (x) => (typeof key === "function" ? key(x) : x[key]);
   const sortedArrObj = arrObj.sort((a, b) => {
@@ -539,6 +554,7 @@ function cleanObject(obj) {
   }
   return output;
 }
+//for (const key in memo) if (memo[key] === undefined) delete memo[key];
 function escapeHTML(str) {
   if (typeof str !== "string") return "";
   const p = createElements("p");
@@ -890,6 +906,7 @@ const _ = {
   isInteger,
   isArray,
   getDuplicates,
+  extractUniqueAndDuplicates,
   // firstNonBlank,
   cleanObject,
   escapeHTML,

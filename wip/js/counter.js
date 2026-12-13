@@ -379,13 +379,13 @@ async function getCountsFromFile(inputJSON) {
       }
     }
 
-    const shouldInclude = chartKeys.map((key) =>
+    const matchesChartFilter = chartKeys.map((key) =>
       isRowChartFilterMatch(key, row),
     );
 
     // Only bar charts return a value: the category this record fell into.
     const categories = chartKeys.map((key) =>
-      countChart(key, false, row, shouldInclude[key]),
+      countChart(key, false, row, matchesChartFilter[key]),
     );
     isStartOfFile = false;
 
@@ -399,11 +399,11 @@ async function getCountsFromFile(inputJSON) {
 
     filteredRowCounts++;
     for (const key of chartKeys) {
-      if (shouldInclude[key]) countChart(key, true, row, true);
+      if (matchesChartFilter[key]) countChart(key, true, row, true);
     }
   }
 
-  function countChart(key, isFiltered, row, shouldInclude) {
+  function countChart(key, isFiltered, row, matchesChartFilter) {
     const { chartType } = getChartProps(key);
     const args = {
       key,
@@ -411,7 +411,7 @@ async function getCountsFromFile(inputJSON) {
       memo: allCounts.memo[key],
       isFiltered,
       row,
-      shouldInclude,
+      matchesChartFilter,
     };
     switch (chartType) {
       case "Bar":
@@ -474,7 +474,7 @@ async function getCountsFromFile(inputJSON) {
 
   /* --------------------------- Bar --------------------------- */
 
-  function countBar({ key, oneCount, memo, isFiltered, row, shouldInclude }) {
+  function countBar({ key, oneCount, memo, isFiltered, row, matchesChartFilter }) {
     if (hasConfigError(key, validateBarProp)) return;
 
     const chartProps = getChartProps(key);
@@ -499,9 +499,23 @@ async function getCountsFromFile(inputJSON) {
       if (isFiltered && originalCat === x_others)
         log(`"${x_others}" category present`, key);
 
-      const shouldKeepOriginal =
-        Boolean(oneCount[originalCat]) ||
-        (!memo.hasOthers && Object.keys(oneCount).length < maxCats);
+      const hasCounter = Boolean(oneCount[originalCat]);
+
+      // hasCounter  hasFilter   max reached  result
+      // true          x         x            true
+      // false         true      x            false
+      // false         false     true         false
+      // false         false     false        true
+
+      // const shouldKeepOriginal =
+      //   hasCounter || //Object.keys(oneCount).length < maxCats;
+      //   (!memo.hasOthers && Object.keys(oneCount).length < maxCats);
+
+      const shouldKeepOriginal = hasCounter
+        ? true
+        : memo.hasFilter
+          ? false
+          : !memo.hasOthers && Object.keys(oneCount).length < maxCats;
 
       const cat = shouldKeepOriginal ? originalCat : x_others;
 
@@ -514,10 +528,10 @@ async function getCountsFromFile(inputJSON) {
         include: isOthers && memo.hasOthers ? oneCount[x_others].include : true, //means include in counts
       };
 
-      if (shouldInclude) {
+      if (matchesChartFilter) {
         const sum = getSumValue(key, colOver, row);
         const count = oneCount[cat];
-        if (isFiltered) {
+        if (isFiltered && count.include) {
           count.filteredCount++;
           count.filteredSum += sum;
         } else {
@@ -525,13 +539,25 @@ async function getCountsFromFile(inputJSON) {
           count.totalSum += sum;
         }
       }
+      //if (isOthers) memo.hasOthers = true
+
       return cat;
     };
 
     const value = dataTypes[x_dataType].getFormattedValue(row[x_column], memo);
 
+    const debug = (start, end) =>
+      filteredRowCounts > start && filteredRowCounts < end;
+
     if (memo.listType === "items") {
-      if (_.isArray(value)) value.forEach((member) => countCategory(member));
+      const [uniques] = _.extractUniqueAndDuplicates(value);
+      uniques.forEach((item) => countCategory(item));
+      if (debug(29, 35))
+        console.log({
+          uniques,
+          o: oneCount[x_others].filteredCount,
+          i: oneCount[x_others].include,
+        });
       return; // a record in several categories can't be used as a filter
     }
     return countCategory(value);
@@ -556,14 +582,17 @@ async function getCountsFromFile(inputJSON) {
     memo.reportDate = config.reportDate;
     memo.separator = x_separator;
     memo.listType = x_listType;
-    memo.hasOthers = Boolean(oneCount[x_others]); //?.include ?? true;
+    memo.hasOthers = Boolean(oneCount[x_others]);
+    memo.hasFilter = Object.keys(oneCount).some(
+      (key) => !oneCount[key].include,
+    );
     for (const key in memo) if (memo[key] === undefined) delete memo[key];
   }
 
   /* ----------------------- 2X2 and Risk ----------------------- */
 
-  function count2X2({ key, oneCount, isFiltered, row, shouldInclude }) {
-    if (hasConfigError(key, validate2x2Prop) || !row || !shouldInclude) return;
+  function count2X2({ key, oneCount, isFiltered, row, matchesChartFilter }) {
+    if (hasConfigError(key, validate2x2Prop) || !row || !matchesChartFilter) return;
     const { colOver, x_column, y_column } = getChartProps(key);
 
     if (isStartOfFile)
@@ -581,7 +610,7 @@ async function getCountsFromFile(inputJSON) {
     );
   }
 
-  function countRisk({ key, oneCount, memo, isFiltered, row, shouldInclude }) {
+  function countRisk({ key, oneCount, memo, isFiltered, row, matchesChartFilter }) {
     if (hasConfigError(key, validateRiskProp) || !row) return;
     const { x_map, y_map, colOver, x_column, y_column } = getChartProps(key);
 
@@ -593,7 +622,7 @@ async function getCountsFromFile(inputJSON) {
       memo.xMap = _.toMap(_.getArray(x_map));
       memo.yMap = _.toMap(_.getArray(y_map));
     }
-    if (!shouldInclude) return;
+    if (!matchesChartFilter) return;
 
     const x = memo.xMap.get(row[x_column].trim());
     const y = memo.yMap.get(row[y_column].trim());

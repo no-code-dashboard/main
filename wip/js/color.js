@@ -1,0 +1,46 @@
+const COLORS = [
+  ["--color-brand"],
+  [" hsl(240, 88%, 39%)"],
+
+  /* fill colors */
+  ["--color-blue"],
+  [" hsl(from var(--color-brand) 240 s l)"],
+  ["--color-red"],
+  [" hsl(from var(--color-brand) 0 s l)"],
+  ["--color-amber"],
+  [" hsl(from var(--color-brand) 45 s l)"],
+  ["--color-amber-red"],
+  [" hsl(from var(--color-brand) 22.5 s l)"],
+  ["--color-green"],
+  [" hsl(from var(--color-brand) 120 s l)"],
+  ["--color-green-amber"],
+  [" hsl(from var(--color-brand) 82.5 s l)"],
+
+  ["--color-brand-1"],
+  [" hsl(from var(--color-brand) h s calc(l + 25))"],
+  ["--color-brand-2"],
+  [" hsl(from var(--color-brand) h s calc(l + 50))"],
+  ["--color-brand-3"],
+  [" hsl(from var(--color-brand) h s calc(l + 75))"],
+
+  ["--color-contrast"],
+  [" light-dark(black, white)"],
+  ["--color-contrast-text"],
+  [" light-dark(white, black)"],
+
+  ["--color-brand-215"],
+  [" hsl(from var(--color-brand) calc(h - 45) s l)"],
+  ["--color-brand-45"],
+  [" hsl(from var(--color-brand) calc(h + 45) s l)"],
+
+  ["--color-plus-90"],
+  [" hsl(from var(--color-brand) calc(h + 90) s l)"],
+  ["--color-plus-180"],
+  [" hsl(from var(--color-brand) calc(h + 180) s l)"],
+  ["--color-plus-270"],
+  [" hsl(from var(--color-brand) calc(h + 270) s l)"],
+  ["--color-plus-120"],
+  [" hsl(from var(--color-brand) calc(h + 120) s l)"],
+  ["--color-plus-240"],
+  [" hsl(from var(--color-brand) calc(h + 240) s l)"],
+];
